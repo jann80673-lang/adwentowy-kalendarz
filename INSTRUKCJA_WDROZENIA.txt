@@ -1,43 +1,31 @@
 ====================================================================
-MATEMATYCZNY KALENDARZ ADWENTOWY MATURZYSTY — PAKIET PRODUKCYJNY
+MATEMATYCZNY KALENDARZ ADWENTOWY MATURZYSTY v2 — PAKIET PRODUKCYJNY
 ====================================================================
 
-1. ZAWARTOŚĆ PAKIETU
---------------------
+1. NOWOŚCI W WERSJI v2
+----------------------
+- Sklep świąteczny: 12 wektorowych zawieszek SVG, 2 czubki na szczyt i 4 efekty specjalne (złoty łańcuch, lampki LED, prezenty, magiczna poświata).
+- Interaktywna sekcja "Moja choinka": klikanie w gałęzie, płynne przeciąganie (mysz i dotyk), Auto-ubierz, zdejmowanie ozdób oraz eksport gotowej choinki do pliku PNG.
+- Tryb testowy został w całości usunięty — aplikacja działa produkcyjnie zgodnie z rzeczywistą datą (1–24 grudnia).
+- Zachowana pełna kompatybilność z zapisanym postępem z wersji v1 (uczniowie nie stracą zdobytych punktów!).
+
+2. STRUKTURA PLIKÓW W PACZCE
+----------------------------
 - index.html             — główny plik aplikacji
-- css/style.css          — arkusz stylów (klimat świąteczny + 4 motywy)
+- css/style.css          — style kalendarza, sklepu i choinki
 - js/tasks.js            — baza 96 zadań maturalnych (24 dni x 4 poziomy)
-- js/app.js              — logika aplikacji (tryb produkcyjny, bez trybu testowego)
-- assets/favicon.svg     — ikona świąteczna na karcie przeglądarki
-- .htaccess              — konfiguracja cache i kompresji dla serwerów Apache
+- js/shop-data.js        — katalog 18 przedmiotów świątecznych (SVG)
+- js/tree.js             — logika Sklepu i interaktywnej choinki (drag&drop + PNG)
+- js/app.js              — logika kalendarza produkcyjnego (bez trybu testowego)
+- assets/favicon.svg     — ikona strony
+- .htaccess              — optymalizacja dla serwerów Apache
 
-2. JAK DZIAŁA BLOKADA DATY (TRYB PRODUKCYJNY)?
-----------------------------------------------
-- Tryb testowy został całkowicie usunięty z interfejsu i kodu.
-- W grudniu (1–24 grudnia) automatycznie odblokowują się okienka od 1 do bieżącego dnia miesiąca (np. 7 grudnia otwarte są okienka 1–7, a 8–24 są zablokowane).
-- Po 24 grudnia (25–31 grudnia) otwarte są wszystkie 24 okienka.
-- Poza grudniem aplikacja wyświetla komunikat z odliczaniem do 1 grudnia.
-- Postęp ucznia zapisuje się automatycznie w przeglądarce (localStorage).
-
-3. WRZUCENIE NA SERWER (3 NAJPROSTSZE SPOSOBY)
-----------------------------------------------
-A) Tradycyjny hosting (OVH, LH.pl, home.pl, nazwa.pl, CyberFolks, szkolny serwer):
-   1. Rozpakuj archiwum ZIP na swoim komputerze.
-   2. Połącz się z serwerem przez FTP (np. FileZilla) lub Menedżer Plików w panelu hostingu.
-   3. Wgraj całą zawartość folderu (index.html, .htaccess oraz foldery css, js, assets)
-      do katalogu głównego domeny (zwykle: public_html/ lub www/) lub podkatalogu (np. public_html/kalendarz/).
-   4. Gotowe! Aplikacja nie wymaga PHP ani bazy danych.
-
-B) Darmowy hosting Netlify Drop (najszybszy — 30 sekund):
-   1. Wejdź na stronę https://app.netlify.com/drop
-   2. Przeciągnij rozpakowany folder z plikami w okno przeglądarki.
-   3. Otrzymasz gotowy link HTTPS do udostępnienia uczniom.
-
-C) GitHub Pages:
-   1. Utwórz repozytorium na GitHubie i wgraj rozpakowane pliki.
-   2. Włącz Settings -> Pages -> Deploy from branch (main / root).
-
-4. EDYCJA ZADAŃ W PRZYSZŁOŚCI
------------------------------
-Wszystkie 96 zadań znajduje się w jednym czytelnym pliku: js/tasks.js.
-Możesz w nim w dowolnym momencie zmienić treść zadania, odpowiedzi lub podpowiedź.
+3. JAK ZAKTUALIZOWAĆ APLIKACJĘ NA GITHUBIE (I AUTOMATYCZNIE NA VERCELU)?
+------------------------------------------------------------------------
+Ponieważ Vercel jest już połączony z Twoim repozytorium `adwentowy-kalendarz`:
+1. Rozpakuj archiwum `kalendarz-maturalny-prod-v2.zip` na swoim komputerze.
+2. Wejdź do swojego repozytorium na GitHubie (`adwentowy-kalendarz`).
+3. Kliknij przycisk `Add file` -> `Upload files`.
+4. Zaznacz wszystkie rozpakowane pliki i foldery (`index.html`, `.htaccess`, `INSTRUKCJA_WDROZENIA.txt`, `assets`, `css`, `js`) i przeciągnij je w okno GitHuba (GitHub automatycznie nadpisze stare pliki i doda nowe: `js/shop-data.js` oraz `js/tree.js`).
+5. Wpisz opis commitu (np. `Aktualizacja v2: Sklep świąteczny i Moja choinka`) i kliknij zielony przycisk `Commit changes`.
+6. Gotowe! Vercel wykryje zmianę i sam zaktualizuje stronę w ok. 20–30 sekund.

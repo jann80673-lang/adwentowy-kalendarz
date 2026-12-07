@@ -1,11 +1,11 @@
 /* =========================================================
-   Matematyczny Kalendarz Adwentowy Maturzysty — Wersja Produkcyjna
-   Tryb testowy wyłączony: okienka otwierają się zgodnie z datą (1–24 grudnia)
+   Matematyczny Kalendarz Adwentowy Maturzysty v2 — Produkcja
+   Tryb testowy wyłączony: okienka otwierają się 1–24 grudnia
    ========================================================= */
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "matura_advent_prod_v1";
+  const STORAGE_KEY = "matura_advent_prod_v1"; // Zachowuje kompatybilność z v1!
   const DOOR_ICONS = [
     "🎄","🎅","⛄","🎁","⭐","🔔","🕯️","❄️",
     "🦌","🧦","🍪","🛷","🧣","🧤","🎿","🏔️",
@@ -19,6 +19,10 @@
   let progress = loadProgress();
 
   // Elementy DOM
+  const navTabs = document.querySelectorAll(".nav-tab");
+  const viewCalendar = document.getElementById("viewCalendar");
+  const viewTree = document.getElementById("viewTree");
+
   const gridEl = document.getElementById("calendarGrid");
   const dateBannerEl = document.getElementById("dateBanner");
   const levelBtns = document.querySelectorAll(".level-btn");
@@ -60,27 +64,17 @@
     const day = now.getDate();
 
     if (month === 11) {
-      const unlockedMax = Math.min(day, 24);
       return {
         isDecember: true,
         today: day,
-        unlockedMax,
+        unlockedMax: Math.min(day, 24),
         isAfterChristmas: day > 24
       };
     }
 
-    // Poza grudniem — oblicz liczbę dni do 1 grudnia
-    const targetYear = now.getFullYear();
-    const dec1 = new Date(targetYear, 11, 1, 0, 0, 0);
-    const diffMs = dec1 - now;
-    const daysLeft = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
-
-    return {
-      isDecember: false,
-      today: 0,
-      unlockedMax: 0,
-      daysLeft
-    };
+    const dec1 = new Date(now.getFullYear(), 11, 1, 0, 0, 0);
+    const daysLeft = Math.max(1, Math.ceil((dec1 - now) / (1000 * 60 * 60 * 24)));
+    return { isDecember: false, today: 0, unlockedMax: 0, daysLeft };
   }
 
   function isDayUnlocked(dayNum) {
@@ -92,11 +86,11 @@
     const status = getCalendarStatus();
     if (status.isDecember && !status.isAfterChristmas) {
       dateBannerEl.innerHTML =
-        `<div>🎄 Dziś jest <strong>${status.today} grudnia</strong> — dostępne okienka: <strong>1–${status.unlockedMax}</strong>. Każdego dnia o północy odblokowuje się kolejne zadanie!</div>` +
+        `<div>🎄 Dziś jest <strong>${status.today} grudnia</strong> — dostępne okienka: <strong>1–${status.unlockedMax}</strong>. Zdobywaj punkty i kupuj ozdoby na swoją choinkę!</div>` +
         `<span class="date-pill">Do Wigilii: ${Math.max(0, 24 - status.today)} dni</span>`;
     } else if (status.isDecember && status.isAfterChristmas) {
       dateBannerEl.innerHTML =
-        `<div>🌟 <strong>Wszystkie 24 okienka są już otwarte!</strong> Rozwiąż zaległe zadania i szlifuj formę przed maturą.</div>` +
+        `<div>🌟 <strong>Wszystkie 24 okienka są już otwarte!</strong> Rozwiązuj zadania, zbieraj punkty i dokończ ubieranie choinki.</div>` +
         `<span class="date-pill">Wesołych Świąt! 🎅</span>`;
     } else {
       dateBannerEl.innerHTML =
@@ -105,7 +99,7 @@
     }
   }
 
-  /* --- Zapis w localStorage --- */
+  /* --- Zapis postępu --- */
   function createEmptyProgress() {
     return { "1": [], "2": [], "3": [], "4": [] };
   }
@@ -129,9 +123,7 @@
   function saveProgress() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
-    } catch (e) {
-      // Ignoruj błędy trybu prywatnego
-    }
+    } catch (e) {}
   }
 
   function isSolved(level, dayNum) {
@@ -146,16 +138,22 @@
     }
   }
 
-  /* --- Renderowanie statystyk i poziomów --- */
+  function getTotalEarnedPoints() {
+    let total = 0;
+    for (let lvl = 1; lvl <= 4; lvl++) {
+      total += progress[String(lvl)].length * window.LEVELS_META[String(lvl)].points;
+    }
+    return total;
+  }
+
+  /* --- Statystyki --- */
   function updateStats() {
     const meta = window.LEVELS_META[String(currentLevel)];
-    const solvedArr = progress[String(currentLevel)];
-    const solvedCount = solvedArr.length;
+    const solvedCount = progress[String(currentLevel)].length;
     const lvlPoints = solvedCount * meta.points;
+    const totalPts = getTotalEarnedPoints();
 
-    let totalPts = 0;
     for (let lvl = 1; lvl <= 4; lvl++) {
-      totalPts += progress[String(lvl)].length * window.LEVELS_META[String(lvl)].points;
       const miniEl = document.getElementById(`lvlMini${lvl}`);
       if (miniEl) {
         miniEl.textContent = `Rozwiązano: ${progress[String(lvl)].length} / 24`;
@@ -166,9 +164,11 @@
     levelPointsEl.textContent = `${lvlPoints} / ${meta.maxPoints} pkt`;
     totalPointsEl.textContent = `${totalPts} / 240 pkt`;
     progressFillEl.style.width = `${Math.round((solvedCount / 24) * 100)}%`;
+
+    if (window.TREE_APP) window.TREE_APP.refresh();
   }
 
-  /* --- Renderowanie 24 okienek --- */
+  /* --- Renderowanie siatki 24 okienek --- */
   function renderGrid() {
     const status = getCalendarStatus();
     gridEl.innerHTML = "";
@@ -211,7 +211,6 @@
     }
   }
 
-  /* --- Przełączanie poziomu --- */
   function setLevel(level, animate = true) {
     currentLevel = Number(level);
     document.body.setAttribute("data-level", String(currentLevel));
@@ -254,7 +253,6 @@
     modalDayTitle.textContent = `Dzień ${activeDay} grudnia • ${DOOR_ICONS[activeDay - 1]}`;
     modalTopic.textContent = `${meta.badge} (+${meta.points} pkt) — ${task.topic}`;
 
-    // Mini przełącznik poziomów w modalu
     modalLevelSwitch.innerHTML = "";
     for (let lvl = 1; lvl <= 4; lvl++) {
       const mBtn = document.createElement("button");
@@ -314,16 +312,29 @@
       modalFeedback.className = "feedback show ok";
       modalFeedback.textContent = wasSolved
         ? `🎉 Poprawna odpowiedź! (Punkty za ten dzień były już przyznane)`
-        : `🎉 Brawo! Poprawna odpowiedź! Zdobywasz +${meta.points} pkt!`;
+        : `🎉 Brawo! Zdobywasz +${meta.points} pkt do wydania w Sklepie na ozdoby!`;
       solutionPanel.classList.add("show");
       launchConfetti();
     } else {
       btnEl.classList.add("wrong");
       btnEl.disabled = true;
       modalFeedback.className = "feedback show err";
-      modalFeedback.textContent = "❌ Nie tym razem — spróbuj jeszcze raz lub skorzystaj z podpowiedzi!";
+      modalFeedback.textContent = "❌ Nie tym razem — spróbuj jeszcze raz lub sprawdź podpowiedź!";
     }
   }
+
+  /* --- Przełączanie głównych widoków --- */
+  navTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const target = tab.dataset.view;
+      navTabs.forEach((t) => t.classList.toggle("active", t === tab));
+      viewCalendar.classList.toggle("active", target === "calendar");
+      viewTree.classList.toggle("active", target === "tree");
+      if (target === "tree" && window.TREE_APP) {
+        window.TREE_APP.refresh();
+      }
+    });
+  });
 
   /* --- Toast --- */
   function showToast(msg) {
@@ -332,13 +343,17 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       toastEl.classList.remove("show");
-    }, 2800);
+    }, 2900);
   }
 
-  /* --- Animacja śniegu --- */
+  /* --- Śnieg i Konfetti --- */
   const snowCanvas = document.getElementById("snowCanvas");
   const sCtx = snowCanvas.getContext("2d");
+  const confettiCanvas = document.getElementById("confettiCanvas");
+  const cCtx = confettiCanvas.getContext("2d");
   let flakes = [];
+  let particles = [];
+  let confettiRunning = false;
 
   function resizeCanvases() {
     snowCanvas.width = window.innerWidth;
@@ -349,12 +364,12 @@
 
   function initSnow() {
     flakes = [];
-    const count = Math.min(90, Math.floor(window.innerWidth / 14));
+    const count = Math.min(85, Math.floor(window.innerWidth / 15));
     for (let i = 0; i < count; i++) {
       flakes.push({
         x: Math.random() * snowCanvas.width,
         y: Math.random() * snowCanvas.height,
-        r: Math.random() * 2.6 + 1,
+        r: Math.random() * 2.5 + 1,
         vy: Math.random() * 1.1 + 0.4,
         vx: (Math.random() - 0.5) * 0.5,
         alpha: Math.random() * 0.65 + 0.25
@@ -385,15 +400,9 @@
     requestAnimationFrame(drawSnow);
   }
 
-  /* --- Animacja konfetti --- */
-  const confettiCanvas = document.getElementById("confettiCanvas");
-  const cCtx = confettiCanvas.getContext("2d");
-  let particles = [];
-  let confettiRunning = false;
-
   function launchConfetti() {
     const colors = ["#ff595e", "#ffca3a", "#8ac926", "#4cc9f0", "#e056fd", "#ffffff"];
-    for (let i = 0; i < 85; i++) {
+    for (let i = 0; i < 80; i++) {
       particles.push({
         x: window.innerWidth / 2,
         y: window.innerHeight / 2 - 40,
@@ -460,16 +469,17 @@
     updateStats();
     renderGrid();
     resetBackdrop.classList.remove("open");
-    showToast(`Zresetowano postęp dla Poziomu ${currentLevel}.`);
+    showToast(`Zresetowano zadania dla Poziomu ${currentLevel}.`);
   });
 
   resetAllBtn.addEventListener("click", () => {
     progress = createEmptyProgress();
     saveProgress();
+    if (window.TREE_APP) window.TREE_APP.resetAll();
     updateStats();
     renderGrid();
     resetBackdrop.classList.remove("open");
-    showToast("Zresetowano cały postęp ze wszystkich 4 poziomów.");
+    showToast("Zresetowano cały postęp zadań, sklep oraz choinkę.");
   });
 
   document.addEventListener("keydown", (e) => {
@@ -484,10 +494,19 @@
     initSnow();
   });
 
-  /* --- Start aplikacji --- */
+  /* --- Start --- */
   resizeCanvases();
   initSnow();
   drawSnow();
   renderDateBanner();
+
+  if (window.TREE_APP) {
+    window.TREE_APP.init({
+      getEarnedPoints: getTotalEarnedPoints,
+      showToast: showToast,
+      launchConfetti: launchConfetti
+    });
+  }
+
   setLevel(1, false);
 })();
